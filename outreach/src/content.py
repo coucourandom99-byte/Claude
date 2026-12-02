@@ -106,8 +106,8 @@ PLAYBOOK = [
    "200 زبون ممكن بس بأشهر مش بأسابيع إذا اعتمدت على الرسائل الباردة بس. شوف صفحة Funnel: بـ35 رسالة باليوم النتيجة المتوقعة (افتراض) حوالي 15-20 زبون بالشهر. الترشيحات والاشتراكات الشهرية هنّي اللي بيكبّروا الرقم، مش زيادة الرسائل."),
   ("Build proof first: fix 3 pages for friends / family / contacts (free or cheap) and keep real before/after + a written review. Without proof strangers will not trust you - especially in the Gulf.",
    "أول شي لازم يكون عندك إثبات: ظبّط 3 صفحات لمعارف أو أهل (مجاناً أو بسعر رمزي) واحتفظ بقبل/بعد حقيقي مع تقييم مكتوب. بلا إثبات ما حدا غريب رح يثق فيك، خصوصاً بالخليج."),
-  ("The examples in the catalogue are ILLUSTRATIVE samples with fictional names. Never present them as real client work. Replace them with your real before/after as soon as you have them.",
-   "الأمثلة بالكاتالوج نماذج توضيحية بأسماء وهمية. ممنوع تقدّمها كشغل زباين حقيقي. بدّلها بقبل/بعد حقيقي أول ما يصير عندك."),
+  ("The catalogue examples are SAMPLE DESIGNS you made for fictional brands. Call them 'sample designs' - never 'client results' - and do not claim they gained followers or sales. Replace them with real before/after (with permission) as soon as you have them.",
+   "أمثلة الكاتالوج هي نماذج تصميم عملتها لبراندات وهمية. سمّيها 'نماذج تصميم' مش 'نتائج زباين' وما تقول إنها جابت متابعين أو مبيعات. بدّلها بقبل/بعد حقيقي (بإذن الزبون) أول ما يصير عندك."),
  ]),
  ("2. WHERE TO SEND WHAT / وين بتبعت شو", [
   ("Number is public (bio, Google Maps, their website) -> WhatsApp Business app -> send ONLY the first message (text). No PDF, no link, no price.",
