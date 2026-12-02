@@ -93,8 +93,8 @@ def build(path, demo=False):
     sScr.set_column(0,0,6); sScr.set_column(1,1,34); sScr.set_column(2,5,58)
     sScr.write(0,0,"SCRIPTS  |  نصوص الرسائل",title)
     sScr.write(1,0,"Placeholders: {name} = business name, {handle} = @instagram, {problem} = auto-picked from the 'x' marks on Leads, {me} = your name (cell C3). Edit freely - the Leads sheet reads these cells.",sub)
-    sScr.write(2,1,"Your name / اسمك  ->",F(bold=True,align="right")); sScr.write(2,2,"[YOUR NAME]",inp)
-    sScr.write(3,1,"Your WhatsApp / رقمك  ->",F(bold=True,align="right")); sScr.write(3,2,"[+961 XX XXX XXX]",inp)
+    sScr.write(2,1,"Your name / اسمك  ->",F(bold=True,align="right")); sScr.write(2,2,"Created Here Studio",inp)
+    sScr.write(3,1,"Your WhatsApp / رقمك  ->",F(bold=True,align="right")); sScr.write(3,2,"+961 78 753 246",inp)
     HR = 5  # header row index (Excel row 6)
     for j,d in enumerate(DIALECTS): sScr.write(HR-1,2+j,d,F(font_color="#9CA3AF",font_size=9,align="center"))
     sScr.write(HR-1,1,"(key row used by formulas - do not edit)",F(font_color="#9CA3AF",font_size=9,align="right"))
@@ -411,7 +411,7 @@ def build(path, demo=False):
     tw = [5,16,58,52,6,11,9,6,10,11,22]
     for c,(h,w) in enumerate(zip(th,tw)): sTask.write(3,c,h,hdr); sTask.set_column(c,c,w)
     T = [
-     ("TODAY",0,"High",30,"Fix the flyer: the Instagram handle is garbled (@createdhere.:tudio). Regenerate it with the exact handle @createdhere.studio","A wrong handle on an ad = lost clients. Done when the handle is clean and you re-export."),
+     ("TODAY",0,"High",30,"Fix the flyer: the Instagram handle is garbled (@createdhere.:tudio). Regenerate it with the exact handle @createdherestudio and website createdherestudio.com","A wrong handle on an ad = lost clients. Done when the handle is clean and you re-export."),
      ("TODAY",0,"High",15,"Check your job contract for a side-work / conflict-of-interest clause. Keep business phone, email and Instagram separate from your employer","Protects your main income. Not legal advice - ask a professional if unsure."),
      ("TODAY",0,"High",20,"Confirm you have FULL control of the 'Created Here Studio' business portfolio (your Page-access screen showed no people with direct access)","If you cannot admin it you cannot run ads, delete, or transfer the Page."),
      ("TODAY",0,"High",30,"WhatsApp Business app on the business number: profile photo, description, hours, greeting, away message, 5 quick replies, catalog link","Cold messages from an empty profile get reported."),

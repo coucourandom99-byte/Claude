@@ -4,9 +4,10 @@ sys.path.insert(0,'/home/user/Claude/outreach/src')
 from content import MENU, PACKAGES, pkg_stats
 D = "/home/user/Claude/outreach/src"
 # ---- editable business details (placeholders until the user gives real ones)
-NAME = "[YOUR NAME / اسمك]"
-WA = "[+961 XX XXX XXX]"
-IG = "[@yourpage]"
+NAME = "Created Here Studio"
+WA = "+961 78 753 246"
+IG = "@createdherestudio"
+WEB = "createdherestudio.com"
 MD = {m[0]: m for m in MENU}
 LADDER = {1:["M02","M03","M01","M04","M05","M06"], 2:["M09","M13","M11"], 3:["M12","M20","M15","M17"], 4:["M14","M16","M18","M29"], 5:["M19"]}
 def minp(n): return min(MD[i][6] for i in LADDER[n])
@@ -64,7 +65,7 @@ table.cal{{width:100%;border-collapse:collapse;font-size:9.5px;table-layout:fixe
 """
 
 def foot(n):
-    return f'<div class="foot"><span dir="ltr">{NAME} · WhatsApp {WA} · {IG}</span><span><span dir="rtl" class="bi">نماذج توضيحية: الأسماء والأرقام وهمية</span> · <span dir="ltr" class="bi">Illustrative samples: names are fictional</span> · {n}</span></div>'
+    return f'<div class="foot"><span dir="ltr">{NAME} · WhatsApp {WA} · {IG} · {WEB}</span><span><span dir="rtl" class="bi">نماذج توضيحية: الأسماء والأرقام وهمية</span> · <span dir="ltr" class="bi">Illustrative samples: names are fictional</span> · {n}</span></div>'
 def top(label):
     return f'<div class="top"><span><b>INSTAGRAM SERVICES</b> · <span dir="rtl" class="bi">كاتالوج خدمات إنستغرام</span></span><span>{label}</span></div>'
 
@@ -205,7 +206,7 @@ def build_html():
 <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:22mm">
 {''.join(f'<div style="background:rgba(255,255,255,.12);border-radius:14px;padding:10px 6px;text-align:center"><div style="font-size:26px">{e}</div><div class="ar" style="text-align:center;font-weight:800;font-size:12px;margin-top:4px">{a}</div><div style="font-size:10px;opacity:.85">{b}</div></div>' for e,a,b in [("👤","تظبيط البروفايل","Profile Makeover"),("⭕","أيقونات الهايلايت","Highlight Covers"),("🖼","قوالب البوستات","Post Templates"),("📅","خطة محتوى 30 يوم","30-Day Plan"),("🎬","ريلز قصيرة","Short Reels")])}</div>
 <div style="position:absolute;left:16mm;right:16mm;bottom:16mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px">
-<div><div style="font-weight:800;font-size:15px">{NAME}</div><div>WhatsApp {WA} · Instagram {IG}</div></div>
+<div><div style="font-weight:800;font-size:15px">{NAME}</div><div>WhatsApp {WA} · Instagram {IG} · {WEB}</div></div>
 <div class="ar" style="font-size:10px;opacity:.75;max-width:70mm">الأمثلة في هالكاتالوج نماذج توضيحية بأسماء وهمية<br>Examples are illustrative samples with fictional names</div></div></section>'''
     why = f'''<section class="page">{top("Why it matters · ليش مهم")}
 <h1 class="ar">أول ما الزبون يشوف صفحتك<br>بيقرر بـ5 ثواني</h1><h1 class="en" style="font-size:20px;color:#E4572E;margin-top:4px">A customer decides in about 5 seconds</h1>
@@ -256,7 +257,7 @@ def build_html():
 <div class="card" style="margin-top:12px;background:#1B2A41;color:#fff;text-align:center;padding:14px">
 <div class="ar" style="text-align:center;font-size:20px;font-weight:800">منبلّش سوا؟ 👇 واتساب</div>
 <div style="font-size:15px;margin-top:2px">Ready to start? Message us on WhatsApp</div>
-<div style="font-size:20px;font-weight:800;margin-top:8px;color:#FDBA74">WhatsApp {WA}</div><div style="font-size:13px;margin-top:2px">Instagram {IG} · {NAME}</div></div>
+<div style="font-size:20px;font-weight:800;margin-top:8px;color:#FDBA74">WhatsApp {WA}</div><div style="font-size:13px;margin-top:2px">Instagram {IG} · {WEB}</div></div>
 {foot(9)}</section>'''
     cats = []
     for m in MENU:
