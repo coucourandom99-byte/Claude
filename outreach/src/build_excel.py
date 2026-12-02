@@ -3,6 +3,7 @@ import sys, urllib.parse, xlsxwriter
 sys.path.insert(0, "/home/user/Claude/outreach/src")
 from content import *
 
+O0, O1 = 5, 304
 N0, N1 = 5, 504            # data rows on Leads (Excel row numbers)
 COUNTRIES = [("Lebanon","961"),("Saudi Arabia","966"),("Iraq","964"),("Egypt","20"),("Kuwait","965"),("UAE","971"),
              ("Qatar","974"),("Bahrain","973"),("Oman","968"),("Jordan","962"),("Palestine","970")]
@@ -57,9 +58,11 @@ def build(path, demo=False):
 
     # ---- sheet order
     sStart = wb.add_worksheet("START HERE"); sDash = wb.add_worksheet("Dashboard"); sLeads = wb.add_worksheet("Leads")
+    sOrd = wb.add_worksheet("Orders"); sTask = wb.add_worksheet("Tasks")
     sHunt = wb.add_worksheet("Hunt Plan"); sScr = wb.add_worksheet("Scripts"); sPlay = wb.add_worksheet("Playbook")
-    sFun = wb.add_worksheet("Funnel"); sPrice = wb.add_worksheet("Pricing"); sLists = wb.add_worksheet("Lists")
-    for s, c in ((sStart,NAVY),(sDash,CORAL),(sLeads,TEAL),(sHunt,TEAL),(sScr,"#7C3AED"),(sPlay,"#7C3AED"),(sFun,CORAL),(sPrice,CORAL),(sLists,"#9CA3AF")): s.set_tab_color(c)
+    sMenu = wb.add_worksheet("Menu"); sPack = wb.add_worksheet("Packages"); sFin = wb.add_worksheet("Finance")
+    sFun = wb.add_worksheet("Funnel"); sLists = wb.add_worksheet("Lists")
+    for sh, c in ((sStart,NAVY),(sDash,CORAL),(sLeads,TEAL),(sOrd,"#16A34A"),(sTask,"#16A34A"),(sHunt,TEAL),(sScr,"#7C3AED"),(sPlay,"#7C3AED"),(sMenu,CORAL),(sPack,CORAL),(sFin,"#16A34A"),(sFun,CORAL),(sLists,"#9CA3AF")): sh.set_tab_color(c)
 
     # ---- Lists
     sLists.write_row(0,0,["Country","Dial code"],hdr); sLists.write_row(0,3,["Niche (EN)","Niche (AR)"],hdr)
@@ -73,9 +76,17 @@ def build(path, demo=False):
     for i,v in enumerate(OFFERS): sLists.write(i+1,12,v)
     for i,v in enumerate(PAY): sLists.write(i+1,14,v)
     sLists.write(1,16,"x")
+    sLists.write(0,18,"Orderable item",hdr); sLists.write(0,19,"List price",hdr); sLists.write(0,20,"Est. minutes",hdr)
+    NM, NP = len(MENU), len(PACKAGES)
+    for i in range(NM):
+        sLists.write_formula(i+1,18,f"=Menu!C{6+i}",None,MENU[i][3]); sLists.write_formula(i+1,19,f"=Menu!F{6+i}",None,MENU[i][6]); sLists.write_formula(i+1,20,f"=Menu!G{6+i}",None,MENU[i][7])
+    for j in range(NP):
+        sLists.write_formula(NM+1+j,18,f"=Packages!B{6+j}",None,PACKAGES[j][1]); sLists.write_formula(NM+1+j,19,f"=Packages!R{6+j}",None,PACKAGES[j][7]); sLists.write_formula(NM+1+j,20,f"=Packages!U{6+j}",None,pkg_stats(PACKAGES[j])[1])
+    ORD_LAST = NM+NP+1
     sLists.set_column(0,16,22)
     LC = f"Lists!$A$2:$A${len(COUNTRIES)+1}"; LCODE = f"Lists!$A$2:$B${len(COUNTRIES)+1}"
     LN = f"Lists!$D$2:$D${len(NICHES)+1}"; LS = f"Lists!$G$2:$G${len(STATUSES)+1}"; LSRC = f"Lists!$I$2:$I${len(SOURCES)+1}"
+    LORD = f"Lists!$S$2:$S${len(MENU)+len(PACKAGES)+1}"; LORDT = f"Lists!$S$2:$U${len(MENU)+len(PACKAGES)+1}"
     LD = f"Lists!$K$2:$K${len(DIALECTS)+1}"; LO = f"Lists!$M$2:$M${len(OFFERS)+1}"; LP = f"Lists!$O$2:$O${len(PAY)+1}"
 
     # ---- Scripts (built before Leads so row refs are known)
@@ -91,7 +102,7 @@ def build(path, demo=False):
     for j,d in enumerate(DIALECTS): sScr.write(HR,2+j,d+"  |  "+DIALECT_LABEL[d],hdr)
     sScr.set_row(HR,32)
     r = HR+1; srow = {}
-    for key,ten,tar,when,txt in SCRIPTS:
+    for key,ten,tar,when,txt in sorted(SCRIPTS,key=lambda t:(int(''.join(ch for ch in t[0] if ch.isdigit())),t[0])):
         srow[key] = r+1   # excel row
         sScr.write(r,0,key,F(bold=True,align="center",valign="top",border=1))
         sScr.write_rich_string(r,1,F(bold=True),ten+"\n",F(bold=True,font_color="#B45309"),tar+"\n",F(italic=True,font_color="#555555"),when,cellw)
@@ -148,7 +159,7 @@ def build(path, demo=False):
         for c in range(10,15): sLeads.write_blank(ri,c,None,F(border=1,border_color="#D1D5DB",font_color="#0000CC",align="center"))
         sLeads.write_formula(ri,15,f'=IF(C{r}="","",COUNTIF(K{r}:O{r},"x"))',F(border=1,border_color="#D1D5DB",align="center"),"")
         sLeads.write_formula(ri,16,f'=IF(C{r}="","",IF(AND(P{r}>=3,N(H{r})>=300),"A",IF(P{r}>=2,"B",IF(P{r}=1,"C","D"))))',F(border=1,border_color="#D1D5DB",align="center",bold=True),"")
-        sLeads.write_formula(ri,17,f'=IF(C{r}="","",IF(P{r}=0,"-",IF(P{r}>=4,"Full Page Pack",IF(AND(K{r}="x",L{r}="x"),"Starter Pack",IF(K{r}="x","Profile Makeover",IF(L{r}="x","Highlights & Story Structure",IF(M{r}="x","Post Templates",IF(N{r}="x","30-Day Content Plan","Profile Makeover"))))))))',cell,"")
+        sLeads.write_formula(ri,17,f'=IF(C{r}="","",IF(P{r}=0,"-",IF(P{r}>=4,"Business from Zero",IF(P{r}=3,"Ready to Launch",IF(AND(K{r}="x",L{r}="x"),"Start Me Up",IF(K{r}="x","Instagram bio makeover",IF(L{r}="x","5 highlight covers",IF(M{r}="x","Brand colors & fonts",IF(N{r}="x","1-week content ideas","WhatsApp Business setup")))))))))',cell,"")
         sLeads.write_formula(ri,18,f'=IF(G{r}="","",HYPERLINK("https://www.instagram.com/"&SUBSTITUTE(G{r},"@","")&"/","@"&SUBSTITUTE(G{r},"@","")))',link,"")
         sLeads.write_formula(ri,19,f'=IF(AF{r}="","",IF(ISERROR(VALUE(AF{r})),"",HYPERLINK("https://wa.me/"&AF{r},"Open WhatsApp")))',link,"")
         prob = (f'IFERROR(INDEX(Scripts!$C${prow0}:$F${prow1},MATCH("x",K{r}:O{r},0),{idx_d(r)}),INDEX(Scripts!$C${pgen}:$F${pgen},{idx_d(r)}))')
@@ -216,6 +227,22 @@ def build(path, demo=False):
     sDash.insert_chart("H4",ch,{"x_offset":120,"y_offset":0}) if False else sDash.insert_chart("I4",ch)
     sDash.set_column(8,8,3)
 
+    # business tracker block on Dashboard
+    OL = lambda col: f"Orders!${col}${O0}:${col}${O1}"
+    sDash.merge_range(27,1,27,6,"BUSINESS TRACKER  |  تتبّع البزنس",sec)
+    bt = [("Orders (not cancelled)",f'=COUNTA({OL("C")})-COUNTIF({OL("K")},"Cancelled")',num),
+          ("Revenue charged $",f'=SUMIFS({OL("I")},{OL("K")},"<>Cancelled")',usd),
+          ("Collected so far $",f'=SUM({OL("L")})',usd),
+          ("Outstanding balance $",f'=SUMIFS({OL("M")},{OL("K")},"<>Cancelled")',usd),
+          ("Average order $",f'=IFERROR(SUMIFS({OL("I")},{OL("K")},"<>Cancelled")/(COUNTA({OL("C")})-COUNTIF({OL("K")},"Cancelled")),0)',F(border=1,border_color="#D1D5DB",num_format='"$"0.0')),
+          ("Real $ / hour (orders with minutes)",f'=IFERROR(SUMIFS({OL("I")},{OL("Q")},">0",{OL("K")},"<>Cancelled")/(SUMIFS({OL("Q")},{OL("K")},"<>Cancelled")/60),0)',F(border=1,border_color="#D1D5DB",num_format='"$"0.0')),
+          ("Orders needing action",f'=COUNTIF({OL("V")},"⚠*")+COUNTIF({OL("V")},"Offer upsell")+COUNTIF({OL("V")},"Ask referral")',num),
+          ("Tasks done %",f'=IFERROR(COUNTIF(Tasks!$I$5:$I$80,"Done")/COUNTA(Tasks!$C$5:$C$80),0)',pct),
+          ("Tasks overdue",f'=COUNTIFS(Tasks!$F$5:$F$80,"<"&TODAY(),Tasks!$I$5:$I$80,"<>Done",Tasks!$I$5:$I$80,"<>Skipped",Tasks!$C$5:$C$80,"<>")',num),
+          ("Net profit (Finance) $",f'=Finance!$L$17',usd)]
+    for i,(lab,fm,fmt) in enumerate(bt):
+        sDash.merge_range(28+i,1,28+i,3,lab,kl); sDash.write_formula(28+i,4,fm,fmt,0)
+
     # ---- Hunt Plan
     sHunt.write(0,0,"HUNT PLAN  |  خطة الصيد - 208 مهمة بحث جاهزة",title)
     sHunt.write(1,0,"Each row = a 15-minute search task. Click the links, find pages with problems, copy name + handle + phone into Leads. Mark Done. Lebanon rows target 10 leads, other countries 4 (= 80% / 20%).",sub)
@@ -273,7 +300,7 @@ def build(path, demo=False):
     sFun.write(0,1,"FUNNEL CALCULATOR  |  حاسبة الأرقام",title)
     sFun.write(1,1,"Yellow cells are MY ASSUMPTIONS, not facts. After ~100 real messages replace them with your Dashboard numbers.",warn)
     rows_f = [("Messages sent per day",35,inp_num),("Working days per month",26,inp_num),("Reply rate (replies / messages)",0.12,inp_pct),
-              ("Interested rate (interested / replies)",0.5,inp_pct),("Close rate (paid / interested)",0.35,inp_pct),("Average deal value $",60,inp_num),("Target clients",200,inp_num)]
+              ("Interested rate (interested / replies)",0.5,inp_pct),("Close rate (paid / interested)",0.35,inp_pct),("Average deal value $ (mix of $5 micro jobs and packages)",15,inp_num),("Target clients",200,inp_num)]
     for i,(lab,v,f) in enumerate(rows_f):
         sFun.write(3+i,1,lab,cell); sFun.write(3+i,2,v,f)
     sFun.write(11,1,"RESULTS (base case)",sec); sFun.write_blank(11,2,None,sec)
@@ -299,44 +326,181 @@ def build(path, demo=False):
         sFun.write_formula(29,2+j,f"=$C$13*{col}27*{col}28*{col}29",F(border=1,num_format="0.0",bold=True),0)
         sFun.write_formula(30,2+j,f'=IFERROR($C$10/{col}30,"-")',F(border=1,num_format="0.0"),0)
 
-    # ---- Pricing
-    sPrice.set_column(0,0,3); sPrice.set_column(1,1,32); sPrice.set_column(2,2,22); sPrice.set_column(3,3,60); sPrice.set_column(4,4,14); sPrice.set_column(5,5,12)
-    sPrice.write(0,1,"PRICING  |  الأسعار (اقتراح - انت بتقرّر)",title)
-    sPrice.write(1,1,"Suggested starting prices for Lebanon / Arab SMEs. Change the blue cells; the catalogue PDF uses the same numbers - tell me and I regenerate it.",warn)
-    sPrice.write_row(3,1,["Service","بالعربي","Includes","Delivery","Price $"],hdr)
-    sv = [("Profile Makeover","تظبيط البروفايل","Bio, name keyword, profile picture, WhatsApp button + link, category","24-48h",25),
-          ("Highlights & Story Structure","أيقونات الهايلايت","6-8 custom covers + what to put in each highlight","24h",15),
-          ("Post Templates","قوالب البوستات","12 branded editable templates (offer, product, review, announcement)","2-3 days",40),
-          ("30-Day Content Plan","خطة محتوى 30 يوم","30 post ideas + captions + hashtags + best times","3 days",35),
-          ("Short Reels Pack","ريلز قصيرة","4 edited reels (15-30s) with captions and music from the client's clips","4-5 days",45)]
-    for i,(a,b,c,d,p) in enumerate(sv):
-        sPrice.write(4+i,1,a,cell); sPrice.write(4+i,2,b,cell); sPrice.write(4+i,3,c,cellw); sPrice.write(4+i,4,d,cell); sPrice.write(4+i,5,p,inp_usd)
-    sPrice.write_row(10,1,["Package","بالعربي","Includes","Value if bought separately","Price $"],hdr3)
-    sPrice.write(11,1,"Starter Pack",cell); sPrice.write(11,2,"باقة الانطلاقة",cell); sPrice.write(11,3,"Profile Makeover + Highlights",cellw); sPrice.write_formula(11,4,"=F5+F6",usd,0); sPrice.write(11,5,35,inp_usd)
-    sPrice.write(12,1,"Full Page Pack",cell); sPrice.write(12,2,"باقة الصفحة الكاملة",cell); sPrice.write(12,3,"Starter + 12 Post Templates + 30-Day Content Plan",cellw); sPrice.write_formula(12,4,"=F5+F6+F7+F8",usd,0); sPrice.write(12,5,95,inp_usd)
-    sPrice.write(13,1,"Monthly Growth",cell); sPrice.write(13,2,"باقة النمو الشهرية",cell); sPrice.write(13,3,"Per month: 12 designed posts + captions + 4 reels + monthly report",cellw); sPrice.write(13,4,"monthly",cell); sPrice.write(13,5,120,inp_usd)
-    sPrice.write(15,1,"Rule: 50% deposit before starting. 2 free revisions. Extra revisions at your own price.",wrap)
-    sPrice.write(16,1,"Saving shown to the client on Full Page Pack:",cell); sPrice.write_formula(16,5,"=E13-F13",usd,0)
+    # ---- Menu
+    sMenu.set_column(0,0,6); sMenu.set_column(1,1,11); sMenu.set_column(2,2,36); sMenu.set_column(3,3,32); sMenu.set_column(4,4,52); sMenu.set_column(5,6,9); sMenu.set_column(7,7,9); sMenu.set_column(8,9,10)
+    sMenu.write(0,0,"SERVICE MENU  |  قائمة الخدمات - من 3$",title)
+    sMenu.write(1,0,"Blue = prices you can change (they flow to Orders, Packages and Dashboard). Minutes are MY ESTIMATES with templates ready (low confidence) - replace with your real time after 10 orders.",warn)
+    sMenu.write(2,0,"Advertise: 'starting $5'. Keep the full detail here, in the catalogue PDF and in a 'Prices' highlight.",sub)
+    sMenu.write_row(4,0,["ID","Category","Service","بالعربي","Limits / what is included","Price $","Est. min","$ / hour","Delivery","Tier"],hdr)
+    for i,m in enumerate(MENU):
+        r = 5+i; x = r+1
+        sMenu.write(r,0,m[0],cell); sMenu.write(r,1,m[1],cell); sMenu.write(r,2,m[3],cell); sMenu.write(r,3,m[4],cell); sMenu.write(r,4,m[5],cellw)
+        sMenu.write(r,5,m[6],inp_usd); sMenu.write(r,6,m[7],inp)
+        sMenu.write_formula(r,7,f'=IFERROR(F{x}/(G{x}/60),"")',F(border=1,border_color="#D1D5DB",num_format='"$"0.0'),0)
+        sMenu.write(r,8,m[8],cell); sMenu.write(r,9,m[9],cell)
+    ML = 5+len(MENU)
+    sMenu.conditional_format(5,7,ML-1,7,{"type":"cell","criteria":"<","value":10,"format":wb.add_format({"bg_color":"#FECACA"})})
+    sMenu.conditional_format(5,7,ML-1,7,{"type":"cell","criteria":">=","value":15,"format":wb.add_format({"bg_color":"#BBF7D0"})})
+    sMenu.write(ML+1,2,"Red = under $10/hour (fix template or raise price). Green = $15+/hour.",sub)
+    sMenu.autofilter(4,0,ML-1,9); sMenu.freeze_panes(5,3)
+    MID = f"Menu!$A$6:$A${ML}"; MPR = f"Menu!$F$6:$F${ML}"; MMN = f"Menu!$G$6:$G${ML}"
+
+    # ---- Packages
+    sPack.set_column(0,0,5); sPack.set_column(1,1,20); sPack.set_column(2,2,18); sPack.set_column(3,3,50); sPack.set_column(4,11,6); sPack.set_column(12,12,8)
+    sPack.set_column(13,17,11); sPack.set_column(18,21,11)
+    sPack.write(0,0,"PACKAGES  |  الباقات",title)
+    sPack.write(1,0,"Fill the Menu IDs each package contains (D..K area). Value, saving, minutes and $/hour are automatic. Change the price in blue.",warn)
+    heads2 = ["ID","Package","بالعربي","What you get","Item 1","Item 2","Item 3","Item 4","Item 5","Item 6","Item 7","Item 8","Extra min","","","","","Price $","Separate value $","You save","Total min","$ / hour","Billing"]
+    # layout: A ID, B name, C ar, D desc, E..L items(8), M extra min, R price, S value, T save, U minutes, V $/h, W billing
+    for c,h in enumerate(heads2):
+        if h!="": sPack.write(4,c,h,hdr)
+    sPack.set_column(17,17,10); sPack.set_column(18,22,12)
+    for j,pk in enumerate(PACKAGES):
+        r = 5+j; x = r+1
+        sPack.write(r,0,pk[0],cell); sPack.write(r,1,pk[1],cell); sPack.write(r,2,pk[2],cell); sPack.write(r,3,pk[3]+"  |  "+pk[4],cellw)
+        for k in range(8): sPack.write(r,4+k,pk[5][k] if k<len(pk[5]) else "",inp)
+        sPack.write(r,12,pk[6],inp); sPack.write(r,17,pk[7],inp_usd)
+        sPack.write_formula(r,18,f'=SUMPRODUCT(SUMIF({MID},E{x}:L{x},{MPR}))',usd,pkg_stats(pk)[0])
+        sPack.write_formula(r,19,f'=IF(R{x}>=S{x},"-",1-R{x}/S{x})',pct,0)
+        sPack.write_formula(r,20,f'=SUMPRODUCT(SUMIF({MID},E{x}:L{x},{MMN}))+M{x}',num,pkg_stats(pk)[1])
+        sPack.write_formula(r,21,f'=IFERROR(R{x}/(U{x}/60),"")',F(border=1,border_color="#D1D5DB",num_format='"$"0.0'),0)
+        sPack.write(r,22,pk[8],cell); sPack.set_row(r,42)
+    sPack.write(5+len(PACKAGES)+1,1,"Quick Fix: value shown for the cheapest item only (you pick one). Monthly packages are priced on their own - 'You save' shows - when the price is above the sum.",sub)
+    sPack.write(5+len(PACKAGES)+2,1,"Honest check: Business from Zero and Ready to Launch only pay ~$10-12/hour. They work as hooks if every piece comes from a template. Watch the $/hour column.",warn)
+
+    # ---- Orders
+    sOrd.write(0,0,"ORDERS  |  الطلبات والتتبّع",title)
+    sOrd.write(1,0,"One row per order. Pick the item from the dropdown (price fills itself). Deposit rule: up to $15 = 100% upfront, above $15 = 50%. Track minutes to see your real $/hour.",sub)
+    oh = ["Order #","Date","Client / Business","WhatsApp / IG","Item / Package","Qty","List price $","Discount $","Price charged $","Deposit due $","Status","Paid so far $","Balance $","Due date","Delivered","Revisions used","Minutes spent","$ / hour","Upsell offered?","Referral / review asked?","Notes","Check"]
+    ow = [8,11,24,20,34,6,10,10,12,11,15,11,10,11,11,10,10,9,11,13,28,16]
+    for c,(h,w) in enumerate(zip(oh,ow)): sOrd.write(3,c,h,hdr if c not in (8,12,17) else hdr2); sOrd.set_column(c,c,w)
+    sOrd.set_row(3,36); sOrd.freeze_panes(4,3); sOrd.autofilter(3,0,O1-1,len(oh)-1)
+    ORD_STAT = ["Quoted","Deposit paid","In progress","Preview sent","Revision","Delivered","Paid in full","Cancelled"]
+    for i in range(O1-O0+1):
+        r = O0+i; ri = r-1
+        sOrd.write_formula(ri,0,f'=IF(C{r}="","","O-"&TEXT(ROW()-{O0-1},"000"))',cell,"")
+        sOrd.write_blank(ri,1,None,inp_date)
+        for c in (2,3,4): sOrd.write_blank(ri,c,None,inp)
+        sOrd.write(ri,5,"",inp)
+        sOrd.write_formula(ri,6,f'=IF(E{r}="","",IFERROR(VLOOKUP(E{r},{LORDT},2,FALSE)*IF(F{r}="",1,F{r}),"pick from list"))',usd,"")
+        sOrd.write_blank(ri,7,None,inp_usd)
+        sOrd.write_formula(ri,8,f'=IF(ISNUMBER(G{r}),G{r}-N(H{r}),"")',usd,"")
+        sOrd.write_formula(ri,9,f'=IF(I{r}="","",IF(I{r}<=15,I{r},ROUND(I{r}/2,0)))',usd,"")
+        sOrd.write_blank(ri,10,None,inp); sOrd.write_blank(ri,11,None,inp_usd)
+        sOrd.write_formula(ri,12,f'=IF(OR(I{r}="",K{r}="Cancelled"),"",I{r}-N(L{r}))',usd,"")
+        sOrd.write_blank(ri,13,None,inp_date); sOrd.write_blank(ri,14,None,inp_date); sOrd.write_blank(ri,15,None,inp); sOrd.write_blank(ri,16,None,inp)
+        sOrd.write_formula(ri,17,f'=IF(AND(ISNUMBER(I{r}),N(Q{r})>0,K{r}<>"Cancelled"),I{r}/(Q{r}/60),"")',F(border=1,border_color="#D1D5DB",num_format='"$"0.0'),"")
+        sOrd.write_blank(ri,18,None,inp); sOrd.write_blank(ri,19,None,inp); sOrd.write_blank(ri,20,None,inp)
+        sOrd.write_formula(ri,21,f'=IF(C{r}="","",IF(K{r}="Cancelled","-",IF(AND(K{r}="Delivered",N(M{r})>0),"⚠ Collect balance",IF(AND(N{r}<>"",K{r}<>"Paid in full",N{r}<TODAY()),"⚠ Overdue",IF(AND(K{r}="Paid in full",S{r}=""),"Offer upsell",IF(AND(K{r}="Paid in full",T{r}=""),"Ask referral","OK"))))))',cell,"")
+    sOrd.data_validation(f"E{O0}:E{O1}",{"validate":"list","source":"="+LORD,"error_type":"stop"})
+    sOrd.data_validation(f"K{O0}:K{O1}",{"validate":"list","source":ORD_STAT})
+    sOrd.data_validation(f"S{O0}:T{O1}",{"validate":"list","source":["Yes","No"]})
+    sOrd.conditional_format(f"V{O0}:V{O1}",{"type":"text","criteria":"begins with","value":"⚠","format":wb.add_format({"font_color":"#B91C1C","bold":True})})
+    sOrd.conditional_format(f"K{O0}:K{O1}",{"type":"cell","criteria":"==","value":'"Paid in full"',"format":wb.add_format({"bg_color":"#BBF7D0"})})
+    sOrd.conditional_format(f"K{O0}:K{O1}",{"type":"cell","criteria":"==","value":'"Cancelled"',"format":wb.add_format({"bg_color":"#E5E7EB"})})
+    sOrd.conditional_format(f"R{O0}:R{O1}",{"type":"cell","criteria":"between","minimum":0.01,"maximum":9.99,"format":wb.add_format({"bg_color":"#FECACA"})})
+    if demo:
+        sOrd.write(4,1,"2026-12-03",inp_date); sOrd.write(4,2,"Sample Bakery",inp); sOrd.write(4,4,"Start Me Up",inp); sOrd.write(4,10,"Paid in full",inp); sOrd.write(4,11,15,inp_usd); sOrd.write(4,16,60,inp)
+        sOrd.write(5,2,"Sample Salon",inp); sOrd.write(5,4,"Ready to Launch",inp); sOrd.write(5,10,"Delivered",inp); sOrd.write(5,11,15,inp_usd); sOrd.write(5,16,150,inp); sOrd.write(5,13,"2026-12-01",inp_date)
+
+    # ---- Tasks
+    sTask.write(0,0,"TASKS  |  المهام - ابدأ اليوم",title)
+    sTask.write(1,0,"Start date (Day 0 = today):",F(bold=True)); sTask.write_datetime(1,3,__import__("datetime").datetime(2026,12,2),inp_date)
+    sTask.write(2,0,"Change Status to Done as you finish. Due dates recalc from the start date. Dashboard shows % done and overdue.",sub)
+    th = ["#","Phase","Task","Why / done when","Day","Due","Priority","Min","Status","Done date","Notes"]
+    tw = [5,16,58,52,6,11,9,6,10,11,22]
+    for c,(h,w) in enumerate(zip(th,tw)): sTask.write(3,c,h,hdr); sTask.set_column(c,c,w)
+    T = [
+     ("TODAY",0,"High",30,"Fix the flyer: the Instagram handle is garbled (@createdhere.:tudio). Regenerate it with the exact handle @createdhere.studio","A wrong handle on an ad = lost clients. Done when the handle is clean and you re-export."),
+     ("TODAY",0,"High",15,"Check your job contract for a side-work / conflict-of-interest clause. Keep business phone, email and Instagram separate from your employer","Protects your main income. Not legal advice - ask a professional if unsure."),
+     ("TODAY",0,"High",20,"Confirm you have FULL control of the 'Created Here Studio' business portfolio (your Page-access screen showed no people with direct access)","If you cannot admin it you cannot run ads, delete, or transfer the Page."),
+     ("TODAY",0,"High",30,"WhatsApp Business app on the business number: profile photo, description, hours, greeting, away message, 5 quick replies, catalog link","Cold messages from an empty profile get reported."),
+     ("TODAY",0,"High",10,"Open Menu and Packages sheets, confirm every price and time estimate. Edit anything you disagree with","These feed Orders, Dashboard and the PDF."),
+     ("TODAY",0,"High",10,"Scripts sheet: type your name in C3 and your WhatsApp in C4","Messages use your name automatically."),
+     ("TODAY",0,"High",45,"Research 25 leads from Hunt Plan (Lebanon first) and fill Leads. Mark 1-3 problems with x","Starts the pipeline today."),
+     ("TODAY",0,"High",20,"Send the first 10 messages (copy from 'Message to copy'). 10 only - warm-up","Starts the reply clock. Do not exceed 10 today."),
+     ("TODAY",0,"Med",15,"Post the corrected flyer on your Instagram feed and add a highlight called 'Prices'","Your page is your first salesperson."),
+     ("BUILD",1,"High",120,"Build templates once: 10 post templates, 3 highlight sets, price-list and catalog layouts in Canva","This is what makes a $5 job take ~15 minutes."),
+     ("BUILD",1,"High",90,"Make 3 proof pages for friends/family (free or $5). Keep real before/after screenshots","Without proof, strangers will not buy - especially in the Gulf."),
+     ("BUILD",1,"Med",20,"Create a Drive folder per client: Brief / Assets / Drafts / Final / Invoice-receipts","Saves hours when you reach 30+ clients."),
+     ("BUILD",1,"Med",20,"Write your 5-line terms (scope, 1 revision, payment rule, delivery time, files after payment) and keep it as a WhatsApp quick reply","Stops scope creep on $5 jobs."),
+     ("BUILD",1,"Med",15,"List the payment methods you will really use (cash USD, Whish, OMT, bank) and test one small transfer","Fees and limits change - test first."),
+     ("BUILD",1,"Med",20,"Open a separate wallet/account for business income if possible","Makes the Finance sheet and any tax conversation simple."),
+     ("LAUNCH",2,"High",25,"Send the catalogue PDF to 3 warm contacts (not cold) and ask for honest feedback","Fix confusing parts before cold outreach."),
+     ("LAUNCH",2,"High",60,"Research 25 more leads. Send 15 messages (WhatsApp where a number is public, DM otherwise)","Ramp: 10, 15, 20."),
+     ("LAUNCH",3,"High",90,"Daily routine (see Playbook): follow-ups, 25-30 new leads, 20 messages, replies under 10 min","Consistency beats intensity."),
+     ("LAUNCH",4,"High",90,"Daily routine. Close the first paid orders. Log each in Orders with minutes spent","You need real $/hour numbers by day 7."),
+     ("LAUNCH",5,"High",90,"Daily routine. After each delivery send script 14 (upsell) and script 12 (referral)","The $5 job is the hook; the package is the business."),
+     ("LAUNCH",6,"Med",60,"Post 1 before/after on your own Instagram (with permission)","Social proof for the next 100 leads."),
+     ("REVIEW",7,"High",45,"Weekly review: reply rate, close rate, $/hour by service (Dashboard + Orders). KEEP / KILL / SCALE each service","Cut services under $10/hour. Scale the ones over $15/hour."),
+     ("REVIEW",7,"Med",30,"Decide next week's targets from real numbers, not from the Funnel guesses","Replace the yellow assumptions."),
+     ("SCALE",9,"Med",45,"Pitch Monthly Care ($45) to every delivered client","Recurring income is what builds a stable business."),
+     ("SCALE",10,"Med",45,"Start Gulf / Iraq outreach via Instagram DM (20% of volume), Arabic first","Keep the 80/20 split."),
+     ("SCALE",11,"Low",60,"Contact 3 partners (photographer, printing shop, web developer) and offer 15-20% commission per client","Partners meet shop owners every day."),
+     ("SCALE",12,"Low",30,"Check Khamsat / Mostaql / Fiverr rules and fees; list ONE gig only if the numbers work","Fiverr takes 20% - a $5 gig nets $4."),
+     ("REVIEW",14,"High",60,"Day-14 review: orders, revenue, $/hour, messages sent, replies. Decide: keep the $5 hook or change it","Honest numbers decide the next 30 days."),
+    ]
+    TL = 5+len(T)
+    for i,(ph,day,pri,mins,task,why) in enumerate(T):
+        r = 4+i; x = r+1
+        sTask.write(r,0,i+1,cell); sTask.write(r,1,ph,cell); sTask.write(r,2,task,cellw); sTask.write(r,3,why,cellw); sTask.write(r,4,day,inp)
+        sTask.write_formula(r,5,f"=$D$2+E{x}",date,0); sTask.write(r,6,pri,cell); sTask.write(r,7,mins,cell); sTask.write(r,8,"Todo",inp); sTask.write_blank(r,9,None,inp_date); sTask.write_blank(r,10,None,inp); sTask.set_row(r,44)
+    for r in range(4+len(T),4+len(T)+40):
+        x=r+1
+        sTask.write_blank(r,0,None,cell); sTask.write_blank(r,1,None,inp); sTask.write_blank(r,2,None,inp); sTask.write_blank(r,3,None,inp); sTask.write_blank(r,4,None,inp)
+        sTask.write_formula(r,5,f'=IF(E{x}="","",$D$2+E{x})',date,""); sTask.write_blank(r,6,None,inp); sTask.write_blank(r,7,None,inp); sTask.write_blank(r,8,None,inp); sTask.write_blank(r,9,None,inp_date); sTask.write_blank(r,10,None,inp)
+    TLAST = 4+len(T)+40
+    sTask.data_validation(4,8,TLAST-1,8,{"validate":"list","source":["Todo","Doing","Done","Skipped"]})
+    sTask.data_validation(4,6,TLAST-1,6,{"validate":"list","source":["High","Med","Low"]})
+    sTask.conditional_format(4,0,TLAST-1,10,{"type":"formula","criteria":'=$I5="Done"',"format":wb.add_format({"bg_color":"#DCFCE7","font_color":"#6B7280"})})
+    sTask.conditional_format(4,5,TLAST-1,5,{"type":"formula","criteria":'=AND(ISNUMBER($F5),$F5<TODAY(),$I5<>"Done",$I5<>"Skipped")',"format":wb.add_format({"bg_color":"#FCA5A5","bold":True})})
+    sTask.freeze_panes(4,3); sTask.autofilter(3,0,TLAST-1,10)
+
+    # ---- Finance
+    sFin.write(0,0,"FINANCE  |  المصاري",title)
+    sFin.write(1,0,"Log every dollar in and out. Net profit feeds the Dashboard. Not tax advice - ask an accountant about registration/tax rules for freelancers in your country.",sub)
+    fh = ["Date","Type","Category","Amount $","Method","Order #","Note"]
+    fw = [11,10,22,11,12,10,32]
+    for c,(h,w) in enumerate(zip(fh,fw)): sFin.write(3,c,h,hdr); sFin.set_column(c,c,w)
+    F0, F1 = 5, 304
+    for r in range(F0-1,F1):
+        sFin.write_blank(r,0,None,inp_date); sFin.write_blank(r,1,None,inp); sFin.write_blank(r,2,None,inp); sFin.write_blank(r,3,None,inp_usd); sFin.write_blank(r,4,None,inp); sFin.write_blank(r,5,None,inp); sFin.write_blank(r,6,None,inp)
+    sFin.data_validation(f"B{F0}:B{F1}",{"validate":"list","source":["Income","Expense"]})
+    sFin.data_validation(f"C{F0}:C{F1}",{"validate":"list","source":["Client payment","Referral commission","Tools (Canva/CapCut/etc.)","Internet / phone","Ads","Payment fees","Marketplace fees","Other"],"error_type":"information"})
+    sFin.data_validation(f"E{F0}:E{F1}",{"validate":"list","source":["Cash","Whish","OMT","Bank transfer","Other"],"error_type":"information"})
+    sFin.set_column(8,8,24); sFin.set_column(9,11,13)
+    sFin.write(3,8,"Month starting",hdr); sFin.write(3,9,"Income $",hdr); sFin.write(3,10,"Expenses $",hdr); sFin.write(3,11,"Net $",hdr)
+    sFin.write_datetime(4,8,__import__("datetime").datetime(2026,12,1),inp_date)
+    for k in range(12):
+        r = 4+k; x = r+1
+        if k>0: sFin.write_formula(r,8,f"=EDATE(I{x-1},1)",date,0)
+        sFin.write_formula(r,9,f'=SUMIFS($D${F0}:$D${F1},$B${F0}:$B${F1},"Income",$A${F0}:$A${F1},">="&I{x},$A${F0}:$A${F1},"<"&EDATE(I{x},1))',usd,0)
+        sFin.write_formula(r,10,f'=SUMIFS($D${F0}:$D${F1},$B${F0}:$B${F1},"Expense",$A${F0}:$A${F1},">="&I{x},$A${F0}:$A${F1},"<"&EDATE(I{x},1))',usd,0)
+        sFin.write_formula(r,11,f"=J{x}-K{x}",usd,0)
+    sFin.write(16,8,"TOTAL",F(bold=True,border=1)); sFin.write_formula(16,9,"=SUM(J5:J16)",usd,0); sFin.write_formula(16,10,"=SUM(K5:K16)",usd,0); sFin.write_formula(16,11,"=SUM(L5:L16)",usd,0)
+    sFin.freeze_panes(4,0)
 
     # ---- START HERE
     sStart.set_column(0,0,3); sStart.set_column(1,1,70); sStart.set_column(2,2,70)
     sStart.write(0,1,"START HERE  |  ابدأ من هون",title)
     sStart.write(1,1,"Instagram leads CRM + outreach machine  -  Lebanon 80% / Arab countries 20%",sub)
-    steps = [("1. Open 'Scripts' -> type YOUR name in C3. Check the texts once (they are editable).","1. افتح 'Scripts' ← اكتب اسمك بالخانة C3. راجع النصوص مرة (فيك تعدّلها)."),
-             ("2. Open 'Hunt Plan' -> pick a row -> click Google Maps / hashtag / Google link -> find pages with weak bios, no highlights, random posts.","2. افتح 'Hunt Plan' ← اختار صف ← اضغط رابط Maps / الهاشتاغ / Google ← دوّر على صفحات بايو ضعيف، ما في هايلايت، بوستات عشوائية."),
-             ("3. Copy each lead into 'Leads' (blue cells). Mark 1-3 problems with x. Choose Dialect. Everything else fills itself.","3. انقل كل ليد لـ'Leads' (الخانات الزرقا). حط x على 1-3 مشاكل. اختار اللهجة. الباقي بيتعبّى لحاله."),
-             ("4. Click 'Open WhatsApp', Ctrl+C the cell in 'Message to copy' (it is one line, so no quotes), paste, send. No phone? Use Instagram DM (the message switches to the short DM text).","4. اضغط 'Open WhatsApp'، الصق النص من 'Message to copy'، ابعت. ما في رقم؟ DM على إنستغرام (الرسالة بتتبدّل لنسخة الـDM القصيرة)."),
-             ("5. Set Status + Last Contact. The sheet tells you the next follow-up date (orange = due). Dashboard shows reply and close rates.","5. حدّد الـStatus و Last Contact. الملف بيعطيك تاريخ المتابعة الجاية (برتقالي = مستحق). الداشبورد بيعرض نسبة الردود والإغلاق."),
-             ("6. When someone says yes -> send the catalogue PDF (script 5). Take 50% deposit. Deliver. Ask for a referral (script 12).","6. لما حدا يقول أكيد ← ابعت الكاتالوج PDF (نص 5). خود 50% مقدّم. سلّم. اطلب ترشيح (نص 12).")]
+    steps = [("TODAY: open 'Tasks' - 28 tasks with due dates. Do all the 'TODAY' ones first (about 3 hours).","اليوم: افتح 'Tasks' - 28 مهمة بتواريخها. خلّص مهام 'TODAY' أول (حوالي 3 ساعات)."),
+             ("1. 'Menu' + 'Packages': confirm prices (from $3, ad says 'starting $5'). 'Scripts': type your name in C3.","1. 'Menu' و 'Packages': وكّد الأسعار (من 3$، والإعلان 'ابتداءً من 5$'). 'Scripts': اكتب اسمك بالخانة C3."),
+             ("2. 'Hunt Plan' -> find pages with weak bios / no highlights / random posts -> copy into 'Leads' (blue cells), mark 1-3 problems with x, choose Dialect.","2. 'Hunt Plan' ← دوّر على صفحات بايو ضعيف / ما في هايلايت / بوستات عشوائية ← انقلها لـ'Leads'، حط x على 1-3 مشاكل، واختار اللهجة."),
+             ("3. Click 'Open WhatsApp', Ctrl+C the cell in 'Message to copy' (one line = no quotes), paste, send. No phone? Use Instagram DM (the text switches automatically).","3. اضغط 'Open WhatsApp'، Ctrl+C للخانة بعمود 'Message to copy'، الصق وابعت. ما في رقم؟ DM (النص بيتبدّل لحاله)."),
+             ("4. When someone orders: log it in 'Orders' (pick the item from the dropdown - price fills itself). Orders up to $15 = 100% upfront, above = 50%.","4. لما حدا يطلب: سجّله بـ'Orders' (اختار الخدمة من اللائحة - السعر بيتعبّى لحاله). حتى 15$ = دفع كامل مقدّم، فوق = 50%."),
+             ("5. Log minutes spent per order. 'Orders' shows your real $/hour. Under $10/hour = fix the template or raise the price.","5. سجّل الدقايق لكل طلب. 'Orders' بيعرض الـ$/ساعة الحقيقي. تحت 10$/ساعة = حسّن القالب أو ارفع السعر."),
+             ("6. Every payment / expense goes in 'Finance'. 'Dashboard' shows leads, orders, collected cash, $/hour, tasks done and net profit.","6. كل مصروف وكل دفعة بـ'Finance'. 'Dashboard' بيعرض الليدز، الطلبات، المقبوض، $/ساعة، المهام والربح الصافي."),
+             ("7. After each delivery: send script 14 (upsell to a package), then script 12 (referral).","7. بعد كل تسليم: ابعت نص 14 (باقة) وبعدين نص 12 (ترشيح).")]
     sStart.write_row(3,1,["English","لبناني"],hdr)
-    for i,(a,b) in enumerate(steps):
-        sStart.write(4+i,1,a,cellw); sStart.write(4+i,2,b,cellar); sStart.set_row(4+i,46)
-    sStart.merge_range(11,1,11,2,"HONEST NOTES  |  ملاحظات صريحة",sec)
-    notes = [("This file contains NO real phone numbers. I did not invent any: fake numbers waste your time and can get your WhatsApp banned. The Hunt Plan gives 208 ready search tasks (target 1,600 leads).","هالملف ما فيه أي رقم حقيقي. ما اخترعت أرقام: الأرقام الوهمية بتضيّع وقتك وبتعرّض واتساب للحظر. الـHunt Plan فيه 208 مهمة بحث جاهزة (هدف 1,600 ليد)."),
-             ("Funnel numbers are assumptions until you have your own data (~100 messages).","أرقام الـFunnel افتراضات لحد ما يصير عندك داتا حقيقية (~100 رسالة)."),
-             ("Prices in 'Pricing' are suggestions. You decide.","الأسعار بصفحة 'Pricing' اقتراحات. القرار إلك.")]
-    for i,(a,b) in enumerate(notes):
-        sStart.write(12+i,1,a,cellw); sStart.write(12+i,2,b,cellar); sStart.set_row(12+i,48)
+    for i,(a_,b_) in enumerate(steps):
+        sStart.write(4+i,1,a_,cellw); sStart.write(4+i,2,b_,cellar); sStart.set_row(4+i,46)
+    sStart.merge_range(13,1,13,2,"HONEST NOTES  |  ملاحظات صريحة",sec)
+    notes = [("This file has NO real phone numbers. I did not invent any: fake numbers waste your time and can get your WhatsApp banned. The Hunt Plan gives 208 ready search tasks (target 1,600 leads).","هالملف ما فيه أي رقم حقيقي. ما اخترعت أرقام: الأرقام الوهمية بتضيّع وقتك وبتعرّض واتساب للحظر. الـHunt Plan فيه 208 مهمة بحث جاهزة (هدف 1,600 ليد)."),
+             ("$5 is a hook, not a business: one deliverable, one revision, ~15-20 minutes, paid upfront, then upsell. Real money = packages + monthly plans.","5$ طُعم مش بزنس: شغلة وحدة، تعديل واحد، 15-20 دقيقة، دفع مقدّم، وبعدها عرض باقة. المصاري الحقيقية بالباقات والاشتراكات الشهرية."),
+             ("Funnel numbers and the minute estimates in Menu are assumptions until you have your own data (~100 messages, ~10 orders).","أرقام الـFunnel وتقدير الدقايق بـMenu افتراضات لحد ما يصير عندك داتا حقيقية (~100 رسالة، ~10 طلبات).")]
+    for i,(a_,b_) in enumerate(notes):
+        sStart.write(14+i,1,a_,cellw); sStart.write(14+i,2,b_,cellar); sStart.set_row(14+i,48)
     sStart.activate()
     wb.close()
 

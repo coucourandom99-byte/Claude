@@ -1,11 +1,18 @@
 # -*- coding: utf-8 -*-
-import subprocess, os, re
+import subprocess, os, re, sys
+sys.path.insert(0,'/home/user/Claude/outreach/src')
+from content import MENU, PACKAGES, pkg_stats
 D = "/home/user/Claude/outreach/src"
 # ---- editable business details (placeholders until the user gives real ones)
 NAME = "[YOUR NAME / اسمك]"
 WA = "[+961 XX XXX XXX]"
 IG = "[@yourpage]"
-P = dict(profile=25, highlights=15, templates=40, plan=35, reels=45, starter=35, full=95, monthly=120)
+MD = {m[0]: m for m in MENU}
+LADDER = {1:["M02","M03","M01","M04","M05","M06"], 2:["M09","M13","M11"], 3:["M12","M20","M15","M17"], 4:["M14","M16","M18","M29"], 5:["M19"]}
+def minp(n): return min(MD[i][6] for i in LADDER[n])
+def ladder_html(n):
+    return '<div style="display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px">'+''.join(f'<span style="background:#ECFDF5;border:1px solid #A7F3D0;border-radius:8px;padding:2px 8px;font-size:10.5px;font-weight:700"><span dir="rtl" class="bi">{MD[i][4]}</span> · <span dir="ltr" class="bi">{MD[i][3]}</span> <b style="color:#E4572E">${MD[i][6]}</b></span>' for i in LADDER[n])+'</div>'
+
 
 CSS = f"""
 @font-face{{font-family:Cairo;font-weight:400;src:url(fonts/cairo-arabic-400-normal.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+FB50-FDFF,U+FE70-FEFF,U+200C-200F,U+2010-2011,U+204F,U+25CC,U+263A}}
@@ -179,11 +186,11 @@ def page_s5():
 
 def svc_page(n, ar_t, en_t, ar_d, en_d, ar_items, en_items, deliv_ar, deliv_en, price, body, tip_ar, tip_en):
     return f'''<section class="page">{top(f'<span dir="ltr" class="bi">Service {n} of 5</span> · <span dir="rtl" class="bi">الخدمة {n} من 5</span>')}
-<div class="svc-head"><div class="num">0{n}</div><div style="flex:1"><h2 class="ar">{ar_t}</h2><h2 class="en" style="color:#E4572E;font-size:17px">{en_t}</h2></div><div style="text-align:center"><div class="pill">من / From ${price}</div></div></div>
+<div class="svc-head"><div class="num">0{n}</div><div style="flex:1"><h2 class="ar">{ar_t}</h2><h2 class="en" style="color:#E4572E;font-size:17px">{en_t}</h2></div><div style="text-align:center"><div class="pill">من / From ${minp(n)}</div></div></div>
 <div class="cols"><div class="box ar"><div style="font-weight:800">شو بتاخد؟</div><p>{ar_d}</p><ul>{''.join(f"<li>{x}</li>" for x in ar_items)}</ul></div>
 <div class="box en"><div style="font-weight:800">What you get</div><p>{en_d}</p><ul>{''.join(f"<li>{x}</li>" for x in en_items)}</ul></div></div>
-<div class="meta"><span>⏱ <span dir="rtl" class="bi">التسليم: {re.sub(r"(\d+-\d+)", r'<bdi dir="ltr">\1</bdi>', deliv_ar)}</span> · <span dir="ltr" class="bi">Delivery: {deliv_en}</span></span><span>✏️ <span dir="rtl" class="bi">تعديلان مجاناً</span> · <span dir="ltr" class="bi">2 free revisions</span></span></div>
-<div style="zoom:{0.76 if n==1 else 1}">{body}</div>
+<div class="meta"><span>⏱ <span dir="rtl" class="bi">التسليم: {re.sub(r"(\d+-\d+)", r'<bdi dir="ltr">\1</bdi>', deliv_ar)}</span> · <span dir="ltr" class="bi">Delivery: {deliv_en}</span></span><span>✏️ <span dir="rtl" class="bi">تعديل مجاني واحد (تعديلان للباقات)</span> · <span dir="ltr" class="bi">1 free revision (2 on packages)</span></span></div>
+{ladder_html(n)}<div style="zoom:{0.68 if n==1 else 1}">{body}</div>
 <div class="box" style="margin-top:6px;background:#FFF7ED;border-color:#FED7AA"><span class="ar" style="display:block">💡 {tip_ar}</span><span class="en" style="display:block">💡 {tip_en}</span></div>
 {foot(n+2)}</section>'''
 
@@ -192,8 +199,9 @@ def build_html():
 <div style="font-size:12px;letter-spacing:3px;opacity:.8">INSTAGRAM SERVICES CATALOGUE</div>
 <div class="ar" style="font-size:46px;font-weight:800;margin-top:28mm;line-height:1.25">منظبّطلك صفحتك<br><span style="color:#FDBA74">لتصير واجهة محلّك الحقيقية</span></div>
 <div class="en" style="font-size:24px;font-weight:700;margin-top:10px;opacity:.95">Make your Instagram page work for your business</div>
-<div class="ar" style="font-size:15px;margin-top:14px;opacity:.9;line-height:1.7">5 خدمات بسيطة وسريعة · أمثلة قبل/بعد · تسليم خلال أيام</div>
-<div class="en" style="font-size:13px;margin-top:2px;opacity:.85">5 simple, fast services · before/after examples · delivered in days</div>
+<div style="display:inline-block;margin-top:14px;background:#FDBA74;color:#7C2D12;border-radius:99px;padding:5px 18px;font-weight:800;font-size:20px"><span dir="rtl" class="bi">ابتداءً من 5$</span> · <span dir="ltr" class="bi">Starting $5</span></div>
+<div class="ar" style="font-size:15px;margin-top:12px;opacity:.9;line-height:1.7">أكتر من 30 خدمة بسيطة وسريعة · أمثلة قبل/بعد · تسليم خلال أيام</div>
+<div class="en" style="font-size:13px;margin-top:2px;opacity:.85">30+ simple, fast services · before/after examples · delivered in days</div>
 <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:22mm">
 {''.join(f'<div style="background:rgba(255,255,255,.12);border-radius:14px;padding:10px 6px;text-align:center"><div style="font-size:26px">{e}</div><div class="ar" style="text-align:center;font-weight:800;font-size:12px;margin-top:4px">{a}</div><div style="font-size:10px;opacity:.85">{b}</div></div>' for e,a,b in [("👤","تظبيط البروفايل","Profile Makeover"),("⭕","أيقونات الهايلايت","Highlight Covers"),("🖼","قوالب البوستات","Post Templates"),("📅","خطة محتوى 30 يوم","30-Day Plan"),("🎬","ريلز قصيرة","Short Reels")])}</div>
 <div style="position:absolute;left:16mm;right:16mm;bottom:16mm;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px">
@@ -208,44 +216,63 @@ def build_html():
 {''.join(f'<div class="card" style="text-align:center"><div style="font-size:26px">{e}</div><div class="ar" style="text-align:center;font-weight:800;font-size:12px">{a}</div><div style="font-size:10.5px;color:#4B5563">{b}</div></div>' for e,a,b in [("1️⃣","منحكي ونحدد المطلوب","We talk & agree the scope"),("2️⃣","مقدّم 50% ونبدأ","50% deposit, we start"),("3️⃣","معاينة وتعديلان مجاناً","Preview + 2 free revisions"),("4️⃣","تسليم والباقي 50%","Delivery, then the final 50%")])}</div>
 <div class="ex-title" style="margin-top:12px;font-size:14px">الأسعار · Prices (USD)</div>
 <table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="background:#1B2A41;color:#fff"><th style="padding:5px">الخدمة · Service</th><th>التسليم · Delivery</th><th>السعر · Price</th></tr>
-{''.join(f'<tr style="border-bottom:1px solid #E5E7EB"><td style="padding:5px"><span class="ar" style="display:inline">{a}</span> · {b}</td><td style="text-align:center">{c}</td><td style="text-align:center;font-weight:800">من / from ${d}</td></tr>' for a,b,c,d in [("تظبيط البروفايل","Profile Makeover","24-48h",P["profile"]),("أيقونات الهايلايت","Highlight Covers","24h",P["highlights"]),("قوالب البوستات","Post Templates","2-3 days",P["templates"]),("خطة محتوى 30 يوم","30-Day Content Plan","3 days",P["plan"]),("ريلز قصيرة (4)","Short Reels (4)","4-5 days",P["reels"])])}</table>
+{''.join(f'<tr style="border-bottom:1px solid #E5E7EB"><td style="padding:5px"><span class="ar" style="display:inline">{a}</span> · {b}</td><td style="text-align:center">{c}</td><td style="text-align:center;font-weight:800">من / from ${minp(n)}</td></tr>' for a,b,c,n in [("التجهيز والبروفايل","Setup & Profile","same day - 48h",1),("الهوية والهايلايت","Highlights & Brand","24h",2),("تصاميم البوستات","Post & Story Designs","24h - 3 days",3),("المحتوى والكابشنز","Content & Captions","24h - 3 days",4),("ريلز","Reels","48h",5)])}</table>
 <p class="sc" style="text-align:center">الأسعار حسب حجم الشغل · Prices depend on scope</p>
 {foot(2)}</section>'''
     s1 = svc_page(1,"تظبيط البروفايل","Profile Makeover","منظبّطلك كل شي بيشوفه الزبون أول ما يفتح صفحتك.","We fix everything a customer sees when they open your page.",
       ["بايو واضح بـ3 أسطر","اسم فيه كلمة بحث (شو بتقدموا)","صورة بروفايل نظيفة","زر واتساب ورابط الطلب","تصنيف الصفحة وإعدادات التواصل"],
-      ["Clear 3-line bio","Searchable name keyword","Clean profile picture","WhatsApp button + order link","Category and contact settings"],"24-48 ساعة","24-48 hours",P["profile"],page_s1(),
+      ["Clear 3-line bio","Searchable name keyword","Clean profile picture","WhatsApp button + order link","Category and contact settings"],"24-48 ساعة","24-48 hours",0,page_s1(),
       "النتيجة: الزبون بيفهم شو بتقدموا وبيحكيك بضغطة وحدة.","Result: customers understand what you offer and can reach you in one tap.")
     s2 = svc_page(2,"أيقونات الهايلايت وترتيب الستوريز","Highlight Covers &amp; Story Structure","هايلايت مرتبة بأيقونات موحّدة: منيو، أسعار، آراء، توصيل...","Organised highlights with matching covers: menu, prices, reviews, delivery…",
       ["6-8 أيقونات بتصميم مخصّص","ملفات PNG جاهزة للرفع","اقتراح شو نحط بكل هايلايت","ألوان الصفحة نفسها"],
-      ["6-8 custom covers","Ready-to-upload PNG files","What to put in each highlight","Matched to your brand colours"],"24 ساعة","24 hours",P["highlights"],page_s2(),
-      "الأفضل مع الخدمة 1 بباقة الانطلاقة.","Best bought with Service 1 in the Starter Pack.")
-    s3 = svc_page(3,"قوالب البوستات","Branded Post Templates","12 قالب بألوان وخطوط صفحتك: بتغيّر النص والصورة وبتنزّل.","12 templates in your colours and fonts: change the text and photo, then post.",
-      ["12 قالب قابل للتعديل (Canva)","عرض · منتج · رأي زبون · إعلان","ألوان وخطوط موحّدة","شرح بسيط للتعديل"],
-      ["12 editable templates (Canva)","Offer · product · review · announcement","Consistent colours and fonts","Short how-to guide"],"2-3 أيام","2-3 days",P["templates"],page_s3(),
-      "الأمثلة: 3 قوالب من كل نشاط.","Examples: 3 templates from each business.")
+      ["6-8 custom covers","Ready-to-upload PNG files","What to put in each highlight","Matched to your brand colours"],"24 ساعة","24 hours",0,page_s2(),
+      "الأفضل مع الخدمة 1 ضمن باقة Start Me Up بـ15$.","Best bought with Service 1 inside the Start Me Up package ($15).")
+    s3 = svc_page(3,"قوالب البوستات","Branded Post Templates","بوستات جاهزة بألوان وخطوط صفحتك: من بوست واحد لحد باقة 8 بوستات.","Posts in your colours and fonts: from a single post up to an 8-post pack.",
+      ["بوست واحد، عرض، أو بوست إطلاق","باقة 8 بوستات (عرض · منتج · رأي زبون)","ألوان وخطوط موحّدة","كابشن جاهز على كل بوست"],
+      ["Single post, offer, or launch post","8-post pack (offer · product · review)","Consistent colours and fonts","Ready caption for every post"],"2-3 أيام","2-3 days",0,page_s3(),
+      "الأمثلة: 3 بوستات من كل نشاط.","Examples: 3 posts from each business.")
     s4 = svc_page(4,"خطة محتوى 30 يوم + كابشنز","30-Day Content Plan + Captions","ما عاد تسأل 'شو بنزّل اليوم؟': خطة كاملة جاهزة.","No more 'what do I post today?': a complete plan, ready to use.",
       ["30 فكرة بوست وريلز","كابشن جاهز لكل بوست (عربي/إنكليزي)","هاشتاغات مناسبة لمنطقتك","أوقات النشر المقترحة"],
-      ["30 post and reel ideas","Ready caption for every post (AR/EN)","Hashtags for your area","Suggested posting times"],"3 أيام","3 days",P["plan"],page_s4(),
+      ["30 post and reel ideas","Ready caption for every post (AR/EN)","Hashtags for your area","Suggested posting times"],"3 أيام","3 days",0,page_s4(),
       "المعروض: أسبوع واحد من أصل 4 لكل نشاط.","Shown: week 1 of 4 for each business.")
     s5 = svc_page(5,"ريلز قصيرة","Short Reels Pack","منعمل مونتاج لريلز 15-25 ثانية من فيديوهاتك: عنوان، ترجمة، موسيقى.","We edit 15-25 second reels from your own clips: hook, subtitles, music.",
       ["4 ريلز مونتاج احترافي","ترجمة مكتوبة على الفيديو","غلاف (Cover) لكل ريل","كابشن جاهز"],
-      ["4 professionally edited reels","On-screen subtitles","Cover image for each reel","Ready caption"],"4-5 أيام","4-5 days",P["reels"],page_s5(),
+      ["4 professionally edited reels","On-screen subtitles","Cover image for each reel","Ready caption"],"4-5 أيام","4-5 days",0,page_s5(),
       "المعروض: ستوري بورد توضيحي (مش فيديو فعلي).","Shown: illustrative storyboards (not real videos). You supply the raw clips.")
+    def pk_card(pk, color):
+        v,m = pkg_stats(pk)
+        monthly = pk[8]=="Monthly"
+        save = (f'<div style="font-size:10.5px;color:#15803D;font-weight:800;margin-top:3px"><span dir="rtl" class="bi">القيمة منفصلة ${v} · بتوفّر ${v-pk[7]}</span> · <span dir="ltr" class="bi">Value separately ${v} · save ${v-pk[7]}</span></div>' if v>pk[7] and pk[0]!="P1" else '')
+        return f'''<div class="card" style="border:2px solid {color};padding:10px"><div class="pill" style="background:{color}">{'شهري · Monthly' if monthly else 'مرة وحدة · One-time'}</div>
+<div class="ar" style="font-weight:800;font-size:15px;margin-top:5px">{pk[2]}</div><div style="font-weight:800;font-size:14px">{pk[1]}</div>
+<div style="font-size:28px;font-weight:800;margin:3px 0">${pk[7]}<span style="font-size:11px;font-weight:600">{' / شهر · month' if monthly else ''}</span></div>
+<div class="ar" style="font-size:10.5px;line-height:1.45">{pk[4]}</div><div class="en" style="font-size:10.5px;line-height:1.45;margin-top:3px;color:#374151">{pk[3]}</div>{save}</div>'''
+    cols = ["#0F766E","#0F766E","#E4572E","#E4572E","#7C3AED","#7C3AED"]
     packs = f'''<section class="page">{top("Packages & contact · الباقات والتواصل")}
 <h1 class="ar">باقات أوفر</h1><h1 class="en" style="font-size:20px;color:#E4572E">Better-value packages</h1>
-<div class="c3" style="margin-top:10px">
-{''.join(f'<div class="card" style="border:2px solid {c};padding:12px;{extra}"><div class="pill" style="background:{c}">{b}</div><div class="ar" style="font-weight:800;font-size:17px;margin-top:6px">{a}</div><div style="font-weight:800;font-size:15px">{e}</div><div style="font-size:30px;font-weight:800;margin:6px 0">${p}<span style="font-size:11px;font-weight:600">{u}</span></div><div class="box ar" style="font-size:10.5px">{ar}</div><div class="box en" style="font-size:10.5px;margin-top:3px">{en}</div></div>' for a,e,b,c,extra,p,u,ar,en in [
- ("باقة الانطلاقة","Starter Pack","الأسرع · Fastest","#0F766E","",P["starter"],""," تظبيط البروفايل + أيقونات الهايلايت","Profile Makeover + Highlight Covers"),
- ("باقة الصفحة الكاملة","Full Page Pack","الأكثر طلباً · Popular","#E4572E","transform:scale(1.03);",P["full"],"","الانطلاقة + 12 قالب + خطة 30 يوم","Starter + 12 templates + 30-day plan"),
- ("باقة النمو الشهرية","Monthly Growth","كل شهر · Monthly","#7C3AED","",P["monthly"]," / شهر · month","12 بوست مصمّم + كابشنز + 4 ريلز + تقرير شهري","12 designed posts + captions + 4 reels + monthly report")])}</div>
-<div class="cols" style="margin-top:14px"><div class="box ar"><b>شروط بسيطة</b><ul><li>مقدّم 50% قبل البدء، والباقي عند التسليم</li><li>تعديلان مجاناً على كل خدمة</li><li>صفحتك بتضل ملكك ونحنا ما منطلب كلمة السر أبداً</li></ul></div>
-<div class="box en"><b>Simple terms</b><ul><li>50% deposit to start, the rest on delivery</li><li>2 free revisions per service</li><li>You keep ownership of your page: we never need your password</li></ul></div></div>
-<div class="card" style="margin-top:14px;background:#1B2A41;color:#fff;text-align:center;padding:16px">
+<div class="c3" style="margin-top:10px">{''.join(pk_card(pk,c) for pk,c in zip(PACKAGES,cols))}</div>
+<div class="cols" style="margin-top:12px"><div class="box ar"><b>شروط بسيطة</b><ul><li>طلبات لحد 15$: دفع كامل قبل البدء. فوق 15$: 50% مقدّم والباقي عند التسليم</li><li>تعديل واحد مجاناً للخدمات الصغيرة، تعديلان للباقات</li><li>صفحتك بتضل ملكك ونحنا ما منطلب كلمة السر أبداً</li></ul></div>
+<div class="box en"><b>Simple terms</b><ul><li>Orders up to $15: full payment before we start. Above $15: 50% upfront, rest on delivery</li><li>1 free revision on small services, 2 on packages</li><li>You keep ownership of your page: we never need your password</li></ul></div></div>
+<div class="card" style="margin-top:12px;background:#1B2A41;color:#fff;text-align:center;padding:14px">
 <div class="ar" style="text-align:center;font-size:20px;font-weight:800">منبلّش سوا؟ 👇 واتساب</div>
 <div style="font-size:15px;margin-top:2px">Ready to start? Message us on WhatsApp</div>
-<div style="font-size:20px;font-weight:800;margin-top:10px;color:#FDBA74">WhatsApp {WA}</div><div style="font-size:13px;margin-top:2px">Instagram {IG} · {NAME}</div></div>
+<div style="font-size:20px;font-weight:800;margin-top:8px;color:#FDBA74">WhatsApp {WA}</div><div style="font-size:13px;margin-top:2px">Instagram {IG} · {NAME}</div></div>
+{foot(9)}</section>'''
+    cats = []
+    for m in MENU:
+        if not cats or cats[-1][0]!=m[1]: cats.append((m[1],m[2],[]))
+        cats[-1][2].append(m)
+    rows = ''
+    for ce,ca,items in cats:
+        rows += f'<tr><td colspan="4" style="background:#1B2A41;color:#fff;font-weight:800;padding:2px 8px"><span dir="ltr" class="bi">{ce}</span> · <span dir="rtl" class="bi">{ca}</span></td></tr>'
+        for m in items:
+            rows += f'<tr style="border-bottom:1px solid #E5E7EB"><td style="padding:1px 8px;width:36%"><span dir="ltr" class="bi">{m[3]}</span></td><td style="width:40%" dir="rtl"><span class="bi">{m[4]}</span></td><td style="text-align:center;font-weight:800;color:#E4572E;width:12%">${m[6]}</td><td style="text-align:center;color:#6B7280;font-size:10px;width:12%">{m[8]}</td></tr>'
+    menu = f'''<section class="page">{top("Full menu · القائمة الكاملة")}
+<h1 class="ar" style="font-size:24px">قائمة الخدمات كاملة · من 3$</h1><h1 class="en" style="font-size:16px;color:#E4572E">Full service menu · from $3</h1>
+<table style="width:100%;border-collapse:collapse;font-size:10px;margin-top:4px;line-height:1.15"><tr style="background:#F3F4F6;font-weight:800"><td style="padding:3px 8px">Service</td><td dir="rtl">الخدمة</td><td style="text-align:center">Price</td><td style="text-align:center">Delivery</td></tr>{rows}</table>
+<p class="sc" style="text-align:center;margin-top:4px"><span dir="rtl" class="bi">كل سعر لشغلة محددة وتعديل واحد</span> · <span dir="ltr" class="bi">Each price covers one defined deliverable and one revision · Prices in USD</span></p>
 {foot(8)}</section>'''
-    return f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body>{cover}{why}{s1}{s2}{s3}{s4}{s5}{packs}</body></html>'
+    return f'<!doctype html><html><head><meta charset="utf-8"><style>{CSS}</style></head><body>{cover}{why}{s1}{s2}{s3}{s4}{s5}{menu}{packs}</body></html>'
 
 if __name__ == "__main__":
     open(f"{D}/catalogue.html","w",encoding="utf-8").write(build_html())
